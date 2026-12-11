@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>ふたりのミッション診断</title>
+<meta name="claude:search" content="カップル向けのミッション診断アプリ。ふたりでムードを選ぶと、今日・今週・今月のどれかに分類された100通りのミッションからひとつが決まる。結果カードはL判写真サイズのレイアウトで、スクリーンショットして2枚印刷し、二人でそれぞれ保管できるデザイン。トレーディングカード風、パステルカラー、丸いフォント。">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#FFF6FB; --pink:#FFC8DD; --mint:#C8F4E6; --lav:#DCD2FF; --yellow:#FFF0B8;
+  --ink:#4A3B52; --sub:#8C7A94; --card:#FFFFFF; --line:#F3DCEA; --accent:#FF86B0;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#211A25; --card:#2C2230; --ink:#F4EAF4; --sub:#C7B6CB; --line:#3D2E3F; }
+  html{color-scheme:dark;}
+}
+*{box-sizing:border-box;}
+html,body{height:100%;}
+body{
+  margin:0; min-height:100%;
+  background:
+    radial-gradient(circle at 15% 10%, var(--pink), transparent 40%),
+    radial-gradient(circle at 85% 20%, var(--lav), transparent 40%),
+    radial-gradient(circle at 50% 90%, var(--mint), transparent 45%),
+    var(--bg);
+  color:var(--ink);
+  font-family:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif;
+  padding:env(safe-area-inset-top,0px) 16px env(safe-area-inset-bottom,0px);
+}
+.wrap{max-width:460px;margin:0 auto;padding:36px 0 60px;text-align:center;}
+h1{font-size:26px;margin:0 0 6px;font-weight:800;}
+.sub{font-size:14px;color:var(--sub);margin:0 0 28px;}
+.step{background:var(--card);border-radius:24px;padding:22px;margin-bottom:18px;box-shadow:0 6px 0 var(--line);}
+.step h2{font-size:15px;margin:0 0 14px;font-weight:800;}
+.moods{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;}
+.mood{
+  flex:1 1 40%; min-width:110px; border:3px solid transparent; background:var(--bg);
+  border-radius:16px; padding:14px 8px; font-size:14px; font-weight:700; cursor:pointer;
+  font-family:inherit; color:var(--ink); transition:transform .15s;
+}
+.mood .emo{display:block;font-size:26px;margin-bottom:4px;}
+.mood.sel{border-color:var(--accent); background:var(--yellow); transform:scale(1.04);}
+.gobtn{
+  margin-top:8px; display:inline-block; border:none; cursor:pointer;
+  background:linear-gradient(135deg,var(--accent),#FFB3D1); color:#fff;
+  font-family:inherit; font-weight:800; font-size:16px; padding:16px 40px;
+  border-radius:999px; box-shadow:0 6px 0 #D1507C;
+}
+.gobtn:disabled{opacity:.4; box-shadow:none;}
+#result{display:none;}
+.card{
+  background:var(--card); border-radius:26px; margin:0 auto 14px;
+  width:100%; max-width:320px; aspect-ratio:89/127;
+  box-shadow:0 10px 0 var(--line);
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  padding:22px; position:relative; overflow:hidden;
+}
+.card::before{
+  content:""; position:absolute; inset:0;
+  background:radial-gradient(circle at 20% 15%, rgba(255,255,255,.6), transparent 40%);
+}
+.badge{
+  font-size:13px; font-weight:800; color:#fff; padding:6px 16px; border-radius:999px;
+  margin-bottom:14px; position:relative;
+}
+.badge.d{background:var(--accent);}
+.badge.w{background:#8E7CFF;}
+.badge.m{background:#3FB89A;}
+.emoji-big{font-size:46px;margin-bottom:10px;position:relative;}
+.mtext{font-size:16px;font-weight:700;line-height:1.6;position:relative;}
+.num{margin-top:14px;font-size:12px;color:var(--sub);position:relative;}
+.hint{font-size:12px;color:var(--sub);margin:4px 0 20px;line-height:1.7;}
+.again{
+  border:2px solid var(--accent); background:transparent; color:var(--accent);
+  font-family:inherit; font-weight:800; font-size:14px; padding:10px 26px;
+  border-radius:999px; cursor:pointer;
+}
+footer{margin-top:30px;font-size:11px;color:var(--sub);}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>💌 ふたりのミッション診断</h1>
+  <p class="sub">ふたりで画面をのぞきながら進めてね。100通りの中から、今日のミッションが決まります。</p>
+
+  <div class="step">
+    <h2>① ひとり目:今の気分は?</h2>
+    <div class="moods" id="moodsA">
+      <button class="mood" data-v="0"><span class="emo">😊</span>のんびり</button>
+      <button class="mood" data-v="1"><span class="emo">🔥</span>はりきってる</button>
+      <button class="mood" data-v="2"><span class="emo">🌙</span>まったり</button>
+      <button class="mood" data-v="3"><span class="emo">🎉</span>お祝い気分</button>
+    </div>
+  </div>
+
+  <div class="step">
+    <h2>② ふたり目:最近できてないことは?</h2>
+    <div class="moods" id="moodsB">
+      <button class="mood" data-v="0"><span class="emo">💬</span>ゆっくり会話</button>
+      <button class="mood" data-v="1"><span class="emo">🚪</span>お出かけ</button>
+      <button class="mood" data-v="2"><span class="emo">🧩</span>新しい挑戦</button>
+      <button class="mood" data-v="3"><span class="emo">🙏</span>感謝を伝える</button>
+    </div>
+  </div>
+
+  <button class="gobtn" id="drawBtn" disabled>ミッションを引く 🎲</button>
+
+  <div id="result">
+    <div class="card" id="card">
+      <div class="badge" id="badge">今日</div>
+      <div class="emoji-big" id="bigEmoji">🎲</div>
+      <div class="mtext" id="mtext"></div>
+      <div class="num" id="numText"></div>
+    </div>
+    <p class="hint">この画面をスクリーンショット → L判(89×127mm)で2枚プリントして、ふたりでそれぞれ保管しよう📸</p>
+    <button class="again" id="againBtn">もう一度引く</button>
+  </div>
+
+  <footer>Mission card collection — 全100種</footer>
+</div>
+
+<script>
+const MISSIONS = [
+["d","今日中に、お互いの「今日のベスト3」を言い合おう"],
+["d","今日の夜ごはんは、どちらかの好物だけでメニューを組もう"],
+["d","今日、理由をつけずに「ありがとう」を3回伝えよう"],
+["d","寝る前に、今日あった良かったことを1つずつ話そう"],
+["d","今日、相手の好きなところを3つ紙に書いて渡そう"],
+["d","今日の移動中、スマホを見ずに会話だけで過ごしてみよう"],
+["d","お互いの今日のMVPな瞬間を発表し合おう"],
+["d","今夜は、二人で同じ曲を聴きながら晩ごはんを食べよう"],
+["d","今日、相手にだけ分かる褒め言葉を考えて伝えよう"],
+["d","寝る前に20秒間、何も言わずにただ抱きしめ合おう"],
+["d","今日、相手の好きな飲み物を黙って用意してあげよう"],
+["d","今日中に、二人の「次に行きたい場所」を1つ決めよう"],
+["d","夕方の空を見ながら、5分だけ一緒に外に出よう"],
+["d","今日、子供の頃の思い出を1つずつ話そう"],
+["d","今日の晩酌(またはお茶)は、普段使わないグラスで乾杯しよう"],
+["d","今日、相手の写真を1枚撮って「お気に入り」に保存しよう"],
+["d","今日中に、二人だけのちょっとした合言葉を作ろう"],
+["d","今日、相手が気づいていない家事をひとつ代わりにやろう"],
+["d","寝る前に、明日の朝ごはんを一緒に考えよう"],
+["d","今日、相手の好きな香りのものを一つ用意してみよう"],
+["d","今日、お互いの「今の目標」を1つずつ共有しよう"],
+["d","今夜はテレビを消して、ろうそくやランプの灯りだけで過ごそう"],
+["d","今日、二人の出会った頃の話を思い出して話そう"],
+["d","今日中に、相手の肩か手を5分間マッサージしよう"],
+["d","今日、相手にサプライズで一言メモを残してみよう"],
+["d","今日の夕食は、いつもと違う国の料理に挑戦しよう"],
+["d","寝る前に、お互いに「今日のありがとう」を1つずつ伝えよう"],
+["d","今日、二人の好きな映画のワンシーンを真似してみよう"],
+["d","今日中に、次の休みの過ごし方を1つ提案し合おう"],
+["d","今日、相手の好きな音楽を1曲リクエストして一緒に聴こう"],
+["d","今日、二人でシンプルなストレッチを5分だけやってみよう"],
+["d","今日、相手の好きな色のものを身につけてみよう"],
+["d","今日中に、二人の「最近笑ったこと」を話そう"],
+["d","今日、おやすみの挨拶をいつもより3秒長くしよう"],
+["w","今週中に、行ったことのないカフェを一緒に開拓しよう"],
+["w","今週、お互いの好きな本を交換して紹介し合おう"],
+["w","今週末、普段通らない道を散歩してみよう"],
+["w","今週、二人だけのプレイリストを作ろう"],
+["w","今週中に、手紙を書いて相手に渡そう"],
+["w","今週末、朝ごはんをベッドで食べてみよう"],
+["w","今週、新しいボードゲームかカードゲームに挑戦しよう"],
+["w","今週中に、二人の写真をプリントして飾ろう"],
+["w","今週末、近所のイベントや市場をのぞきに行こう"],
+["w","今週、普段頼まない料理をデリバリーで試してみよう"],
+["w","今週中に、お互いの「最近ハマっていること」を体験させ合おう"],
+["w","今週末、自転車や散歩で遠くまで出かけてみよう"],
+["w","今週、二人の「今年やりたいことリスト」を作ろう"],
+["w","今週中に、相手の職場や普段の生活圏を案内してもらおう"],
+["w","今週末、朝市やマルシェに一緒に行ってみよう"],
+["w","今週、二人で新しいレシピに挑戦してみよう"],
+["w","今週中に、思い出の場所を訪れてみよう(行けなければ話すだけでも)"],
+["w","今週末、カラオケか音楽イベントに行ってみよう"],
+["w","今週、相手が好きなジャンルの映画を一緒に観よう"],
+["w","今週中に、書店で相手に1冊本を選んであげよう"],
+["w","今週末、普段行かないエリアでランチをしてみよう"],
+["w","今週、二人でちょっとしたDIYや工作に挑戦しよう"],
+["w","今週中に、相手の良いところを5つ手紙にして渡そう"],
+["w","今週末、朝から一日フリープランで出かけてみよう"],
+["w","今週、お互いの「子供の頃好きだったもの」を再現してみよう"],
+["w","今週中に、二人だけのルールでゲーム大会をしよう"],
+["w","今週末、星や夜景が見える場所に出かけてみよう"],
+["w","今週、相手の好きなスポーツやアクティビティを体験しよう"],
+["w","今週中に、ふたりで写真撮影ごっこをしてみよう"],
+["w","今週末、普段頼まないジャンルのレストランに行こう"],
+["w","今週、お互いの「最近の悩み」を聞き合う時間を作ろう"],
+["w","今週中に、相手の名前の由来を調べて話そう"],
+["w","今週末、美術館やギャラリーに行ってみよう"],
+["m","今月中に、ふたりの思い出アルバムを作ろう"],
+["m","今月、小さな旅行や日帰り遠出を計画しよう"],
+["m","今月中に、料理教室かワークショップに参加してみよう"],
+["m","今月、ふたりの「やりたいことリスト」を10個書き出そう"],
+["m","今月中に、1年後に開ける手紙をお互いに書こう"],
+["m","今月、新しい趣味をひとつ一緒に始めてみよう"],
+["m","今月中に、ふたりで貯金目標(旅行や欲しいものなど)を決めよう"],
+["m","今月、相手の家族や友人ともっと話す機会を作ろう"],
+["m","今月中に、部屋の模様替えを一緒にしてみよう"],
+["m","今月、友人を呼んでふたりでホームパーティーを開こう"],
+["m","今月中に、ボランティアや地域活動に参加してみよう"],
+["m","今月、語学や資格の勉強をふたりで少しだけ始めてみよう"],
+["m","今月中に、「感謝の30日チャレンジ」をやってみよう(毎日1つ感謝を伝える)"],
+["m","今月、お互いの「理想の1日」を計画してプレゼントし合おう"],
+["m","今月中に、何か植物を一緒に育て始めよう"],
+["m","今月、行ったことのない街や地域を日帰りで訪れよう"],
+["m","今月中に、ふたりのバケットリストを作ろう"],
+["m","今月、スマホを使わない「デジタルデトックス」の日を作ろう"],
+["m","今月中に、毛布とお菓子で映画祭ナイトをしよう"],
+["m","今月、テーマを決めたホームパーティーを開いてみよう"],
+["m","今月中に、新しいダンスやエクササイズに挑戦しよう"],
+["m","今月、キャンプや自然の中で過ごす日を作ろう"],
+["m","今月中に、ふたりの1ヶ月を写真日記にまとめよう"],
+["m","今月、ひとりずつ交代で「相手のための1日」を計画しよう"],
+["m","今月中に、新しいレストランを3軒開拓して評価し合おう"],
+["m","今月、ふたりだけの日記や交換ノートを始めよう"],
+["m","今月中に、近場のホテルで非日常のステイを楽しもう"],
+["m","今月、昔の思い出を振り返る「逆バケットリスト」をやってみよう"],
+["m","今月中に、ふたりで初めてのスポーツ観戦に行ってみよう"],
+["m","今月、お互いの「尊敬しているところ」を手紙にまとめよう"],
+["m","今月中に、ふたりの未来について話す特別な時間を作ろう"],
+["m","今月、季節のイベント(花火・紅葉狩りなど)を一緒に楽しもう"],
+["m","今月中に、これまでで一番感謝していることをお互いに伝え合おう"]
+];
+
+const CAT = {d:{label:"今日",emoji:"☀️"}, w:{label:"今週",emoji:"🌷"}, m:{label:"今月",emoji:"🌙"}};
+let selA=null, selB=null;
+
+function setupMoods(id, setFn){
+  document.querySelectorAll('#'+id+' .mood').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      document.querySelectorAll('#'+id+' .mood').forEach(b=>b.classList.remove('sel'));
+      btn.classList.add('sel');
+      setFn(parseInt(btn.dataset.v,10));
+      checkReady();
+    });
+  });
+}
+setupMoods('moodsA', v=>selA=v);
+setupMoods('moodsB', v=>selB=v);
+
+function checkReady(){
+  document.getElementById('drawBtn').disabled = !(selA!==null && selB!==null);
+}
+
+function getUsed(){
+  try{
+    const r = JSON.parse(localStorage.getItem('cm_used') || '[]');
+    return Array.isArray(r) ? r : [];
+  }catch(e){ return []; }
+}
+function setUsed(arr){
+  try{ localStorage.setItem('cm_used', JSON.stringify(arr)); }catch(e){}
+}
+
+function drawMission(){
+  let used = getUsed();
+  if(used.length >= MISSIONS.length) used = [];
+  const seed = (selA*7 + selB*13 + Date.now()) % MISSIONS.length;
+  let idx = seed;
+  for(let i=0;i<MISSIONS.length;i++){
+    if(!used.includes(idx)) break;
+    idx = (idx+1) % MISSIONS.length;
+  }
+  used.push(idx);
+  setUsed(used);
+
+  const [cat, text] = MISSIONS[idx];
+  const info = CAT[cat];
+  document.getElementById('badge').textContent = info.label;
+  document.getElementById('badge').className = 'badge ' + cat;
+  document.getElementById('bigEmoji').textContent = info.emoji;
+  document.getElementById('mtext').textContent = text;
+  document.getElementById('numText').textContent = '#' + String(idx+1).padStart(3,'0') + ' / 100';
+  document.getElementById('result').style.display = 'block';
+  document.getElementById('result').scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+document.getElementById('drawBtn').addEventListener('click', drawMission);
+document.getElementById('againBtn').addEventListener('click', drawMission);
+</script>
+</body>
+</html>
